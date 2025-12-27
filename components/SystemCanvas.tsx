@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { GeneratorMetrics, GeneratorSettings, GeneratorStatus } from '../types';
 import { STATUS_STYLES, GENERATOR_PARAMS } from '../constants';
 import { MetricsDisplay } from './MetricsDisplay';
@@ -9,9 +9,31 @@ interface SystemCanvasProps {
   metrics: GeneratorMetrics;
   settings: GeneratorSettings;
   isCommsLossActive: boolean;
+  compact?: boolean;
 }
 
-export const SystemCanvas: React.FC<SystemCanvasProps> = ({ status, metrics, settings, isCommsLossActive }) => {
+export const SystemCanvas: React.FC<SystemCanvasProps> = ({ status, metrics, settings, isCommsLossActive, compact = false }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [dimensions, setDimensions] = useState({ width: 800, height: 400 });
+
+  // Dynamic resize handler for viewport changes
+  useEffect(() => {
+    const handleResize = () => {
+      if (containerRef.current) {
+        const { width, height } = containerRef.current.getBoundingClientRect();
+        setDimensions({ width, height });
+      }
+    };
+
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+    };
+  }, []);
     const isRunning = status === GeneratorStatus.RUNNING || status === GeneratorStatus.ALERT;
     const isStarting = status === GeneratorStatus.STARTING;
 
@@ -33,7 +55,7 @@ export const SystemCanvas: React.FC<SystemCanvasProps> = ({ status, metrics, set
     };
     
   return (
-    <div className="w-full h-full relative overflow-hidden">
+    <div ref={containerRef} className="w-full h-full relative overflow-hidden touch-pan-x touch-pan-y">
       <svg width="100%" height="100%" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid meet">
         {/* Background elements */}
         <rect x="0" y="0" width="800" height="400" fill="#111827" />
@@ -173,7 +195,29 @@ export const SystemCanvas: React.FC<SystemCanvasProps> = ({ status, metrics, set
             <ChevronUpIcon x="480" y="368" width="20" height="20" className="text-gray-400" style={{ transform: `rotate(${(metrics.flowRate / 250) * 180}deg)`, transformOrigin: 'center'}}/>
         </g>
       </svg>
-      <MetricsDisplay metrics={metrics} status={status} />
+      {/* Hide metrics overlay on compact/mobile - they're shown in a separate panel */}
+      {!compact && <MetricsDisplay metrics={metrics} status={status} />}
+
+      {/* Compact mode: Show minimal key metrics overlay */}
+      {compact && (
+        <div className="absolute top-2 right-2 bg-gray-900/80 backdrop-blur-sm rounded-lg p-2 border border-gray-700/50">
+          <div className="flex items-center space-x-3 text-xs">
+            <div className="text-center">
+              <div className="text-gray-400">Power</div>
+              <div className={`font-bold ${isRunning ? 'text-green-400' : 'text-gray-500'}`}>
+                {metrics.power.toFixed(1)} MW
+              </div>
+            </div>
+            <div className="w-px h-6 bg-gray-600" />
+            <div className="text-center">
+              <div className="text-gray-400">Freq</div>
+              <div className={`font-bold ${isRunning ? 'text-cyan-400' : 'text-gray-500'}`}>
+                {metrics.frequency.toFixed(1)} Hz
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
        <style>{`
         @keyframes spin {
           from { transform: rotate(0deg); }

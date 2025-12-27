@@ -6,11 +6,29 @@ import { AlertTriangleIcon } from './icons';
 interface AlertBannerProps {
   status: GeneratorStatus;
   onAcknowledge: () => void;
+  compact?: boolean;
 }
 
-export const AlertBanner: React.FC<AlertBannerProps> = ({ status, onAcknowledge }) => {
+export const AlertBanner: React.FC<AlertBannerProps> = ({ status, onAcknowledge, compact = false }) => {
   if (status !== GeneratorStatus.ALERT) {
     return null;
+  }
+
+  if (compact) {
+    return (
+      <div className="flex items-center justify-between px-3 py-2 bg-red-900/80 border-b border-red-500 animate-pulse">
+        <div className="flex items-center space-x-2">
+          <AlertTriangleIcon className="w-4 h-4 text-red-300" />
+          <span className="font-bold text-xs text-red-200">ALERT: LIMITS EXCEEDED</span>
+        </div>
+        <button
+          onClick={onAcknowledge}
+          className="px-2 py-1 text-xs bg-red-600 text-white font-bold rounded hover:bg-red-500 transition-colors"
+        >
+          ACK
+        </button>
+      </div>
+    );
   }
 
   return (

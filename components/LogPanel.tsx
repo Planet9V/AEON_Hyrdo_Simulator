@@ -2,9 +2,10 @@ import React, { useRef, useEffect } from 'react';
 
 interface LogPanelProps {
   logs: string[];
+  compact?: boolean;
 }
 
-export const LogPanel: React.FC<LogPanelProps> = ({ logs }) => {
+export const LogPanel: React.FC<LogPanelProps> = ({ logs, compact = false }) => {
   const logContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -23,10 +24,10 @@ export const LogPanel: React.FC<LogPanelProps> = ({ logs }) => {
   };
 
   return (
-    <div className="h-full flex flex-col p-2">
+    <div className={`h-full flex flex-col ${compact ? 'p-2' : 'p-2'}`}>
       <div ref={logContainerRef} className="flex-grow overflow-y-auto pr-2 h-full">
         {logs.map((log, index) => (
-          <p key={index} className={`text-xs whitespace-pre-wrap leading-relaxed ${getLogColor(log)}`}>
+          <p key={index} className={`${compact ? 'text-[10px]' : 'text-xs'} whitespace-pre-wrap leading-relaxed ${getLogColor(log)}`}>
             {log}
           </p>
         ))}
